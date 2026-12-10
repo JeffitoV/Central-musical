@@ -8,7 +8,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Central Musical">
-  <title>Central de Estudos do Tecladista - Jeff</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Central de Estudos Musical - Jeff</title>
   <style>
     :root {
       --bg-dark: #0f141c;
@@ -1547,6 +1550,9 @@
     </div>
 
     <div class="header-actions">
+      <!-- Botão PWA Instalar App (aparece automaticamente no Chrome/Edge quando instalável) -->
+      <button id="pwaInstallBtn" class="btn-medley" style="display:none; padding:0.48rem 0.9rem; font-size:0.84rem;" onclick="triggerPwaInstall()">📲 Instalar App</button>
+
       <!-- Streak -->
       <div class="streak-badge" title="Dias seguidos de treino registrados">
         <span>🔥</span>
@@ -4480,6 +4486,42 @@
       renderRepertoire();
       showToast('Música removida.');
     }
+
+    /* ========================================================
+       9. PWA (APP INSTALÁVEL & FUNCIONAMENTO OFFLINE)
+       ======================================================== */
+    let deferredInstallPrompt = null;
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('pwaInstallBtn');
+      if (btn) btn.style.display = 'inline-flex';
+    });
+
+    async function triggerPwaInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const res = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      const btn = document.getElementById('pwaInstallBtn');
+      if (btn) btn.style.display = 'none';
+      if (res && res.outcome === 'accepted') {
+        showToast('🎉 Central Musical instalada como App!');
+      }
+    }
+
+    window.addEventListener('appinstalled', () => {
+      const btn = document.getElementById('pwaInstallBtn');
+      if (btn) btn.style.display = 'none';
+      showToast('🎉 App instalado na tela inicial do seu aparelho!');
+    });
   </script>
 </body>
 </html>
