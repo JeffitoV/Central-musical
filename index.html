@@ -1553,6 +1553,9 @@
       <!-- Botão PWA Instalar App (aparece automaticamente no Chrome/Edge quando instalável) -->
       <button id="pwaInstallBtn" class="btn-medley" style="display:none; padding:0.48rem 0.9rem; font-size:0.84rem;" onclick="triggerPwaInstall()">📲 Instalar App</button>
 
+      <!-- Botão Sincronização na Nuvem (GitHub Gist Privado) -->
+      <button id="cloudSyncBtn" class="btn-metro-secondary" style="padding:0.45rem 0.85rem; font-size:0.82rem; display:inline-flex; align-items:center; gap:0.35rem;" onclick="openCloudSyncModal()" title="Sincronize suas aulas, cifras e anotações entre PC e Tablet">☁️ Nuvem</button>
+
       <!-- Streak -->
       <div class="streak-badge" title="Dias seguidos de treino registrados">
         <span>🔥</span>
@@ -1697,7 +1700,9 @@
             <div class="card-subtitle">Sincronizado da sua conta Cifra Club (@6356286) · Agrupamento automático por semelhança de acordes</div>
           </div>
           <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button class="btn-metro-secondary" onclick="openCloudSyncModal()" style="font-size:0.8rem; padding:0.45rem 0.8rem; border-color:rgba(56,189,248,0.45); color:#7dd3fc;" title="Sincronizar automaticamente entre PC e Tablet">☁️ Nuvem</button>
             <button class="btn-metro-secondary" onclick="exportProgressBackup()" style="font-size:0.8rem; padding:0.45rem 0.8rem;" title="Salvar backup de Aulas + Cifras">💾 Backup</button>
+            <button class="btn-metro-secondary" onclick="document.getElementById('importBackupInput').click()" style="font-size:0.8rem; padding:0.45rem 0.8rem;" title="Restaurar cópia de segurança">📂 Restaurar</button>
             <button class="btn-metro-secondary" onclick="openSongEditModal(null)" style="font-size:0.8rem; padding:0.45rem 0.85rem; border-color:var(--accent); color:var(--accent);">+ Nova Música</button>
           </div>
         </div>
@@ -2373,6 +2378,84 @@
     </div>
   </div>
 
+  <!-- Modal Sincronização na Nuvem (GitHub Gist Privado) -->
+  <div class="modal" id="cloudSyncModal">
+    <div class="modal-content modal-lg">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; margin-bottom:0.75rem;">
+        <div>
+          <h3 style="color:#fff; font-size:1.2rem;">☁️ Sincronização na Nuvem (PC ↔ Tablet)</h3>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:0.2rem;">Salva automaticamente suas cifras, esqueletos, aulas e anotações num <strong>GitHub Gist privado</strong> da sua conta (<code>JeffitoV</code>). Seu token fica salvo <em>apenas</em> neste aparelho.</p>
+        </div>
+        <button class="btn-icon-sm" onclick="closeCloudSyncModal()">✕ Fechar</button>
+      </div>
+
+      <div id="cloudStatusBanner" style="padding:0.75rem 1rem; border-radius:8px; background:#131b26; border:1px solid var(--border-color); margin-bottom:1rem; font-size:0.84rem; color:#e2e8f0;"></div>
+
+      <!-- Painel Quando Não Conectado -->
+      <div id="cloudSetupPanel">
+        <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:0.9rem 1rem; margin-bottom:1rem; font-size:0.83rem; line-height:1.55;">
+          <strong style="color:#7dd3fc;">Como configurar (só 1 vez!):</strong><br>
+          <strong>No 1º aparelho (PC):</strong> clique no botão abaixo para gerar um token no GitHub (já vai com a permissão certa <code>gist</code> marcada!), cole aqui e clique em <strong>Conectar e Salvar</strong>.<br>
+          <strong>No 2º aparelho (Tablet):</strong> no PC conectado, clique em <strong>📋 Copiar Chave de Pareamento</strong>, mande pelo Blip para o tablet e cole abaixo em <em>Chave de Pareamento</em>!
+          <div style="margin-top:0.6rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <a href="https://github.com/settings/tokens/new?scopes=gist&description=Central%20Musical%20Sync" target="_blank" class="btn-hotmart-sm">🔑 Gerar Token no GitHub (permissão gist) ↗</a>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>📱 Tem uma Chave de Pareamento do outro aparelho? Cole aqui:</label>
+          <div style="display:flex; gap:0.5rem;">
+            <input type="text" id="cloudPairingInput" class="form-control" placeholder="Cole aqui o código copiado do PC (ex: CM_SYNC:...)">
+            <button class="btn-metro-secondary" style="white-space:nowrap;" onclick="applyPairingCode()">Aplicar</button>
+          </div>
+        </div>
+
+        <div style="text-align:center; color:var(--text-muted); font-size:0.75rem; margin:0.6rem 0;">— ou preencha manualmente —</div>
+
+        <div class="form-group">
+          <label>Token do GitHub (Classic, somente escopo <code>gist</code>):</label>
+          <input type="password" id="cloudTokenInput" class="form-control" placeholder="ghp_...">
+        </div>
+
+        <div class="form-group">
+          <label>ID do Gist Privado <span style="color:var(--text-muted);">(deixe em branco no 1º aparelho para criar automaticamente)</span>:</label>
+          <input type="text" id="cloudGistIdInput" class="form-control" placeholder="Opcional — criado automaticamente na 1ª vez">
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-metro-secondary" onclick="closeCloudSyncModal()">Cancelar</button>
+          <button class="btn-success-action" onclick="connectCloudSync()">🔗 Conectar e Sincronizar</button>
+        </div>
+      </div>
+
+      <!-- Painel Quando Conectado -->
+      <div id="cloudConnectedPanel" style="display:none;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:0.65rem; margin-bottom:1rem;">
+          <button class="btn-success-action" onclick="syncCloudNow(true)">🔄 Sincronizar Agora (Inteligente)</button>
+          <button class="btn-metro-secondary" onclick="pushCloudState(true)" style="border-color:rgba(245,158,11,0.45); color:#fde68a;">⬆️ Enviar deste aparelho → Nuvem</button>
+          <button class="btn-metro-secondary" onclick="pullCloudState(true, true)" style="border-color:rgba(56,189,248,0.45); color:#7dd3fc;">⬇️ Baixar da Nuvem → este aparelho</button>
+        </div>
+
+        <div style="background:#131b26; border:1px solid var(--border-color); border-radius:8px; padding:0.9rem 1rem; margin-bottom:1rem;">
+          <div style="font-size:0.83rem; color:#fff; font-weight:700; margin-bottom:0.35rem;">📱 Conectar no Tablet sem digitar o token:</div>
+          <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.6rem;">Copie a chave abaixo, mande para você mesmo pelo Blip e cole em <em>☁️ Nuvem</em> no tablet. <strong>Guarde com cuidado (é sua chave privada!).</strong></p>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+            <button class="btn-medley" onclick="copyPairingCode()">📋 Copiar Chave de Pareamento</button>
+            <span id="cloudGistLinkWrap" style="font-size:0.76rem; color:var(--text-muted);"></span>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <label style="font-size:0.82rem; color:var(--text-muted); display:flex; align-items:center; gap:0.45rem; cursor:pointer;">
+            <input type="checkbox" id="cloudAutoSyncToggle" checked onchange="toggleCloudAutoSync()" style="accent-color:var(--accent);">
+            Sincronização automática ao editar cifras/aulas e ao abrir o app
+          </label>
+          <button class="btn-icon-sm" style="color:var(--danger);" onclick="disconnectCloudSync()">🔌 Desconectar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast"></div>
 
   <script>
@@ -3004,6 +3087,7 @@
 
     function saveUserState() {
       localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(userState));
+      if (typeof markLocalChange === 'function') markLocalChange();
     }
 
     function escapeHtml(str) {
@@ -3570,6 +3654,7 @@
       if (!history.includes(today)) {
         history.push(today);
         localStorage.setItem('jeff_practice_days', JSON.stringify(history));
+        if (typeof markLocalChange === 'function') markLocalChange();
       }
       calcStreak();
     }
@@ -3640,6 +3725,7 @@
       updateBeatIndicators();
       calcStreak();
       nextQuestion();
+      if (typeof initCloudSync === 'function') initCloudSync();
     });
   
     /* ========================================================
@@ -3691,6 +3777,7 @@
 
     function saveRepState() {
       localStorage.setItem(REP_STORAGE_KEY, JSON.stringify(repState));
+      if (typeof markLocalChange === 'function') markLocalChange();
     }
 
     function getAllSongs() {
@@ -4522,6 +4609,373 @@
       if (btn) btn.style.display = 'none';
       showToast('🎉 App instalado na tela inicial do seu aparelho!');
     });
+
+    /* ========================================================
+       10. SINCRONIZAÇÃO NA NUVEM (GITHUB GIST PRIVADO)
+       ======================================================== */
+    const CLOUD_CFG_KEY = 'jeff_github_sync_cfg_v1';
+    const LOCAL_UPDATED_KEY = 'jeff_local_updated_at_v1';
+    const GIST_FILENAME = 'central_musical_sync.json';
+
+    let cloudPushTimer = null;
+    let isApplyingCloudData = false;
+    let isCloudBusy = false;
+
+    function loadCloudCfg() {
+      try {
+        const raw = localStorage.getItem(CLOUD_CFG_KEY);
+        if (!raw) return null;
+        const p = JSON.parse(raw);
+        if (!p || !p.token) return null;
+        return {
+          token: String(p.token).trim(),
+          gistId: String(p.gistId || '').trim(),
+          autoSync: p.autoSync !== false,
+          lastSyncAt: p.lastSyncAt || ''
+        };
+      } catch (e) { return null; }
+    }
+
+    function saveCloudCfg(cfg) {
+      if (!cfg) localStorage.removeItem(CLOUD_CFG_KEY);
+      else localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cfg));
+    }
+
+    function getLocalUpdatedAt() {
+      return localStorage.getItem(LOCAL_UPDATED_KEY) || '';
+    }
+
+    function setLocalUpdatedAt(iso) {
+      localStorage.setItem(LOCAL_UPDATED_KEY, iso || new Date().toISOString());
+    }
+
+    function markLocalChange() {
+      if (isApplyingCloudData) return;
+      setLocalUpdatedAt(new Date().toISOString());
+      const cfg = loadCloudCfg();
+      if (cfg && cfg.token && cfg.gistId && cfg.autoSync) {
+        setCloudButtonUI('pending', 'Salvando...');
+        if (cloudPushTimer) clearTimeout(cloudPushTimer);
+        cloudPushTimer = setTimeout(() => {
+          pushCloudState(false);
+        }, 2500);
+      }
+    }
+
+    function setCloudButtonUI(state, label) {
+      const btn = document.getElementById('cloudSyncBtn');
+      if (!btn) return;
+      if (state === 'synced') {
+        btn.innerText = '☁️ Sincronizado';
+        btn.style.borderColor = 'rgba(16,185,129,0.5)';
+        btn.style.color = '#6ee7b7';
+      } else if (state === 'pending' || state === 'busy') {
+        btn.innerText = `☁️ ${label || 'Sincronizando...'}`;
+        btn.style.borderColor = 'rgba(245,158,11,0.55)';
+        btn.style.color = '#fde68a';
+      } else if (state === 'offline') {
+        btn.innerText = '☁️ Offline';
+        btn.style.borderColor = 'rgba(239,68,68,0.45)';
+        btn.style.color = '#fca5a5';
+      } else {
+        btn.innerText = '☁️ Nuvem';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+      }
+    }
+
+    function formatSyncDate(iso) {
+      if (!iso) return 'nunca';
+      try {
+        const d = new Date(iso);
+        return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      } catch (e) { return iso; }
+    }
+
+    function buildSyncPayload() {
+      const updatedAt = getLocalUpdatedAt() || new Date().toISOString();
+      setLocalUpdatedAt(updatedAt);
+      return {
+        version: 1,
+        updatedAt: updatedAt,
+        practiceDays: JSON.parse(localStorage.getItem('jeff_practice_days') || '[]'),
+        courseState: userState,
+        repertoireState: repState
+      };
+    }
+
+    function applyCloudPayload(data) {
+      isApplyingCloudData = true;
+      try {
+        if (data.courseState) {
+          userState = {
+            focusId: data.courseState.focusId || DEFAULT_FOCUS_ID,
+            reviewed: data.courseState.reviewed || {},
+            notes: data.courseState.notes || {},
+            customLessons: Array.isArray(data.courseState.customLessons) ? data.courseState.customLessons : []
+          };
+          localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(userState));
+        }
+        if (data.repertoireState) {
+          repState = {
+            overrides: data.repertoireState.overrides || {},
+            customSongs: Array.isArray(data.repertoireState.customSongs) ? data.repertoireState.customSongs : [],
+            deletedIds: Array.isArray(data.repertoireState.deletedIds) ? data.repertoireState.deletedIds : []
+          };
+          localStorage.setItem(REP_STORAGE_KEY, JSON.stringify(repState));
+        }
+        if (Array.isArray(data.practiceDays)) {
+          localStorage.setItem('jeff_practice_days', JSON.stringify(data.practiceDays));
+        }
+        if (data.updatedAt) setLocalUpdatedAt(data.updatedAt);
+        calcStreak();
+        renderLessons();
+        renderRepertoire();
+      } finally {
+        isApplyingCloudData = false;
+      }
+    }
+
+    function githubHeaders(token) {
+      return {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+    }
+
+    async function fetchRemoteGistData(cfg) {
+      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`, {
+        headers: githubHeaders(cfg.token),
+        cache: 'no-store'
+      });
+      if (!res.ok) throw new Error(`GitHub HTTP ${res.status}`);
+      const gist = await res.json();
+      const file = gist.files && gist.files[GIST_FILENAME];
+      if (!file || !file.content) throw new Error('Arquivo de sync não encontrado no Gist.');
+      return JSON.parse(file.content);
+    }
+
+    async function pushCloudState(interactive) {
+      const cfg = loadCloudCfg();
+      if (!cfg || !cfg.token) return false;
+      if (isCloudBusy && !interactive) return false;
+      isCloudBusy = true;
+      setCloudButtonUI('busy', 'Enviando...');
+      try {
+        const payload = buildSyncPayload();
+        const body = {
+          description: 'Central de Estudos Musical - Backup/Sync Privado (Jeff)',
+          public: false,
+          files: { [GIST_FILENAME]: { content: JSON.stringify(payload, null, 2) } }
+        };
+        const isCreate = !cfg.gistId;
+        const url = isCreate ? 'https://api.github.com/gists' : `https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`;
+        const res = await fetch(url, {
+          method: isCreate ? 'POST' : 'PATCH',
+          headers: githubHeaders(cfg.token),
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error(`GitHub HTTP ${res.status}`);
+        const saved = await res.json();
+        cfg.gistId = saved.id;
+        cfg.lastSyncAt = new Date().toISOString();
+        saveCloudCfg(cfg);
+        setCloudButtonUI('synced');
+        refreshCloudModalUI();
+        if (interactive) showToast('☁️ Dados salvos na nuvem com sucesso!');
+        return true;
+      } catch (err) {
+        setCloudButtonUI('offline');
+        if (interactive) alert(`Erro ao enviar para o GitHub Gist: ${err.message}\nVerifique se o token tem a permissão "gist".`);
+        return false;
+      } finally {
+        isCloudBusy = false;
+      }
+    }
+
+    async function pullCloudState(interactive, askConfirmIfNewerLocal) {
+      const cfg = loadCloudCfg();
+      if (!cfg || !cfg.token || !cfg.gistId) return false;
+      isCloudBusy = true;
+      setCloudButtonUI('busy', 'Baixando...');
+      try {
+        const remote = await fetchRemoteGistData(cfg);
+        const localAt = getLocalUpdatedAt();
+        if (askConfirmIfNewerLocal && localAt && remote.updatedAt && new Date(localAt) > new Date(remote.updatedAt)) {
+          const ok = confirm(`Atenção: este aparelho tem edições mais recentes (${formatSyncDate(localAt)}) que a nuvem (${formatSyncDate(remote.updatedAt)}). Deseja substituir pelas da nuvem mesmo assim?`);
+          if (!ok) { setCloudButtonUI('synced'); return false; }
+        }
+        applyCloudPayload(remote);
+        cfg.lastSyncAt = new Date().toISOString();
+        saveCloudCfg(cfg);
+        setCloudButtonUI('synced');
+        refreshCloudModalUI();
+        if (interactive) showToast('☁️ Dados baixados da nuvem!');
+        return true;
+      } catch (err) {
+        setCloudButtonUI('offline');
+        if (interactive) alert(`Erro ao baixar da nuvem: ${err.message}`);
+        return false;
+      } finally {
+        isCloudBusy = false;
+      }
+    }
+
+    async function syncCloudNow(interactive) {
+      const cfg = loadCloudCfg();
+      if (!cfg || !cfg.token) return;
+      if (!cfg.gistId) { await pushCloudState(interactive); return; }
+      isCloudBusy = true;
+      setCloudButtonUI('busy', 'Sincronizando...');
+      try {
+        const remote = await fetchRemoteGistData(cfg);
+        const remoteTime = remote.updatedAt ? new Date(remote.updatedAt).getTime() : 0;
+        const localTime = getLocalUpdatedAt() ? new Date(getLocalUpdatedAt()).getTime() : 0;
+
+        if (remoteTime > localTime) {
+          applyCloudPayload(remote);
+          cfg.lastSyncAt = new Date().toISOString();
+          saveCloudCfg(cfg);
+          setCloudButtonUI('synced');
+          refreshCloudModalUI();
+          showToast('☁️ Atualizado com as alterações mais recentes da nuvem!');
+        } else if (localTime > remoteTime) {
+          isCloudBusy = false;
+          await pushCloudState(interactive);
+          return;
+        } else {
+          cfg.lastSyncAt = new Date().toISOString();
+          saveCloudCfg(cfg);
+          setCloudButtonUI('synced');
+          refreshCloudModalUI();
+          if (interactive) showToast('✅ Já está tudo sincronizado!');
+        }
+      } catch (err) {
+        setCloudButtonUI('offline');
+        if (interactive) alert(`Erro ao sincronizar: ${err.message}`);
+      } finally {
+        isCloudBusy = false;
+      }
+    }
+
+    function openCloudSyncModal() {
+      refreshCloudModalUI();
+      document.getElementById('cloudSyncModal').classList.add('active');
+    }
+
+    function closeCloudSyncModal() {
+      document.getElementById('cloudSyncModal').classList.remove('active');
+    }
+
+    function refreshCloudModalUI() {
+      const cfg = loadCloudCfg();
+      const banner = document.getElementById('cloudStatusBanner');
+      const setup = document.getElementById('cloudSetupPanel');
+      const conn = document.getElementById('cloudConnectedPanel');
+      if (!banner || !setup || !conn) return;
+
+      if (cfg && cfg.token && cfg.gistId) {
+        setup.style.display = 'none';
+        conn.style.display = 'block';
+        banner.style.borderColor = 'rgba(16,185,129,0.45)';
+        banner.innerHTML = `<strong style="color:#6ee7b7;">✅ Conectado ao GitHub Gist Privado</strong> · Última sincronização: <strong>${formatSyncDate(cfg.lastSyncAt)}</strong> · Gist ID: <code>${escapeHtml(cfg.gistId)}</code>`;
+        const chk = document.getElementById('cloudAutoSyncToggle');
+        if (chk) chk.checked = cfg.autoSync !== false;
+        const linkWrap = document.getElementById('cloudGistLinkWrap');
+        if (linkWrap) linkWrap.innerHTML = `<a href="https://gist.github.com/${encodeURIComponent(cfg.gistId)}" target="_blank" style="color:var(--primary);">Ver Gist secreto no GitHub ↗</a>`;
+      } else {
+        setup.style.display = 'block';
+        conn.style.display = 'none';
+        banner.style.borderColor = 'var(--border-color)';
+        banner.innerHTML = `<strong style="color:var(--accent);">⚪ Nuvem não configurada neste aparelho.</strong> Seus dados estão salvos apenas localmente neste navegador.`;
+        document.getElementById('cloudTokenInput').value = (cfg && cfg.token) || '';
+        document.getElementById('cloudGistIdInput').value = (cfg && cfg.gistId) || '';
+        document.getElementById('cloudPairingInput').value = '';
+      }
+    }
+
+    function applyPairingCode() {
+      const raw = (document.getElementById('cloudPairingInput').value || '').trim();
+      if (!raw) return alert('Cole a chave de pareamento primeiro.');
+      try {
+        const b64 = raw.startsWith('CM_SYNC:') ? raw.slice(8).trim() : raw;
+        const decoded = JSON.parse(atob(b64));
+        if (!decoded.t) throw new Error('Token ausente');
+        document.getElementById('cloudTokenInput').value = decoded.t;
+        document.getElementById('cloudGistIdInput').value = decoded.g || '';
+        showToast('✅ Chave aplicada! Agora clique em "Conectar e Sincronizar".');
+      } catch (e) {
+        alert('Chave de pareamento inválida. Copie novamente do outro aparelho.');
+      }
+    }
+
+    async function copyPairingCode() {
+      const cfg = loadCloudCfg();
+      if (!cfg || !cfg.token || !cfg.gistId) return;
+      const code = 'CM_SYNC:' + btoa(JSON.stringify({ t: cfg.token, g: cfg.gistId }));
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast('📋 Chave copiada! Mande pelo Blip para o tablet.');
+      } catch (e) {
+        prompt('Copie esta chave privada de pareamento:', code);
+      }
+    }
+
+    async function connectCloudSync() {
+      const token = (document.getElementById('cloudTokenInput').value || '').trim();
+      const gistId = (document.getElementById('cloudGistIdInput').value || '').trim();
+      if (!token) return alert('Informe o Token do GitHub (ou aplique uma chave de pareamento).');
+
+      saveCloudCfg({ token, gistId, autoSync: true, lastSyncAt: '' });
+      if (gistId) {
+        // 2º aparelho (ex: Tablet): puxa da nuvem se existir!
+        const ok = await pullCloudState(true, true);
+        if (!ok) {
+          saveCloudCfg(null);
+          refreshCloudModalUI();
+        }
+      } else {
+        // 1º aparelho (ex: PC): cria Gist secreto e envia os dados atuais!
+        const ok = await pushCloudState(true);
+        if (!ok) {
+          saveCloudCfg(null);
+          refreshCloudModalUI();
+        }
+      }
+    }
+
+    function toggleCloudAutoSync() {
+      const cfg = loadCloudCfg();
+      if (!cfg) return;
+      cfg.autoSync = Boolean(document.getElementById('cloudAutoSyncToggle').checked);
+      saveCloudCfg(cfg);
+      showToast(cfg.autoSync ? '☁️ Auto-sincronização ativada!' : 'Auto-sincronização pausada (use os botões manuais).');
+    }
+
+    function disconnectCloudSync() {
+      if (!confirm('Desconectar a nuvem neste aparelho? Seus dados locais e o Gist no GitHub NÃO serão apagados.')) return;
+      saveCloudCfg(null);
+      setCloudButtonUI('disconnected');
+      refreshCloudModalUI();
+      showToast('🔌 Desconectado da nuvem neste aparelho.');
+    }
+
+    function initCloudSync() {
+      const cfg = loadCloudCfg();
+      if (cfg && cfg.token && cfg.gistId) {
+        setCloudButtonUI('synced');
+        if (cfg.autoSync && navigator.onLine) {
+          setTimeout(() => syncCloudNow(false), 800);
+        }
+      } else {
+        setCloudButtonUI('disconnected');
+      }
+      window.addEventListener('online', () => {
+        const c = loadCloudCfg();
+        if (c && c.token && c.gistId && c.autoSync) syncCloudNow(false);
+      });
+    }
   </script>
 </body>
 </html>
